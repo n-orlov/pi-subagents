@@ -1,0 +1,14 @@
+{
+  "name": "pi-subagents",
+  "version": "1.0.0",
+  "description": "Pi extension: subagent framework — sync delegation, background execution with log capture, and completion notifications",
+  "pi": {
+    "extensions": ["./index.ts"]
+  },
+  "keywords": ["pi", "extension", "subagent", "background", "async"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/n-orlov/pi-subagents"
+  }
+}
