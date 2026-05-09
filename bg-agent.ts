@@ -44,6 +44,7 @@ interface BgTask {
 
 let taskCounter = 0;
 const tasks = new Map<string, BgTask>();
+let ui: any = null;
 
 function generateId(): string {
 	return `bg-${++taskCounter}-${Date.now().toString(36)}`;
@@ -81,8 +82,26 @@ function ensureLogDir() {
 	}
 }
 
+function updateStatusBar() {
+	if (!ui) return;
+	const running = Array.from(tasks.values()).filter((t) => t.status === "running").length;
+	if (running === 0) {
+		ui.setStatus("bg-agents", undefined);
+	} else {
+		const theme = ui.theme;
+		const icon = theme.fg("warning", "⏳");
+		const text = theme.fg("dim", ` ${running} bg task${running > 1 ? "s" : ""}`);
+		ui.setStatus("bg-agents", icon + text);
+	}
+}
+
 export default function (pi: ExtensionAPI) {
 	ensureLogDir();
+
+	pi.on("session_start", async (_event, ctx) => {
+		ui = ctx.ui;
+		updateStatusBar();
+	});
 
 	// Clean up on session shutdown
 	pi.on("session_shutdown", async () => {
@@ -197,6 +216,8 @@ export default function (pi: ExtensionAPI) {
 
 			bgTask.proc = proc;
 			tasks.set(taskId, bgTask);
+			if (!ui && ctx.hasUI) ui = ctx.ui;
+			updateStatusBar();
 
 			let buffer = "";
 			let stderr = "";
@@ -290,6 +311,7 @@ export default function (pi: ExtensionAPI) {
 				}
 
 				bgTask.status = code === 0 ? "completed" : "failed";
+				updateStatusBar();
 				bgTask.exitCode = code ?? 1;
 				bgTask.completedAt = Date.now();
 				bgTask.output = getFinalOutput(bgTask.messages);
@@ -353,6 +375,7 @@ export default function (pi: ExtensionAPI) {
 				bgTask.completedAt = Date.now();
 				bgTask.error = err.message;
 				bgTask.proc = undefined;
+				updateStatusBar();
 				logStream.write(`\n---\n\n## Error\n\nFailed to start: ${err.message}\n`);
 				logStream.end();
 
